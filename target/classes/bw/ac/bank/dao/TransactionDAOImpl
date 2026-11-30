@@ -1,7 +1,6 @@
 package bw.ac.bank.dao;
 
 import bw.ac.bank.model.Transaction;
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -35,15 +34,7 @@ public class TransactionDAOImpl implements TransactionDAO {
             ps.setString(1, accountNumber);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
-                Transaction t = new Transaction(
-                    rs.getLong("id"),
-                    rs.getString("accountNumber"),
-                    rs.getString("type"),
-                    rs.getBigDecimal("amount"),
-                    rs.getBigDecimal("balanceAfter"),
-                    rs.getString("timestamp")
-                );
-                list.add(t);
+                list.add(new Transaction(rs.getLong("id"), rs.getString("accountNumber"), rs.getString("type"), rs.getBigDecimal("amount"), rs.getBigDecimal("balanceAfter"), rs.getString("timestamp")));
             }
         } catch (Exception e) {
             throw new RuntimeException("Failed to load transactions: " + e.getMessage(), e);
@@ -59,15 +50,7 @@ public class TransactionDAOImpl implements TransactionDAO {
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                Transaction t = new Transaction(
-                    rs.getLong("id"),
-                    rs.getString("accountNumber"),
-                    rs.getString("type"),
-                    rs.getBigDecimal("amount"),
-                    rs.getBigDecimal("balanceAfter"),
-                    rs.getString("timestamp")
-                );
-                list.add(t);
+                list.add(new Transaction(rs.getLong("id"), rs.getString("accountNumber"), rs.getString("type"), rs.getBigDecimal("amount"), rs.getBigDecimal("balanceAfter"), rs.getString("timestamp")));
             }
         } catch (Exception e) {
             throw new RuntimeException("Failed to load transactions: " + e.getMessage(), e);
