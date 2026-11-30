@@ -1,49 +1,76 @@
-package bw.ac.bank.view;
+﻿package bw.ac.bank.view;
 
 import bw.ac.bank.controller.LoginController;
+import bw.ac.bank.BankingApp;
 import javafx.geometry.Insets;
-import javafx.scene.Scene;
-import javafx.scene.control.*;
-import javafx.scene.layout.GridPane;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+import javafx.scene.paint.Color;
 
 public class LoginView {
+
     private VBox root;
     private TextField usernameField;
     private PasswordField passwordField;
     private Label messageLabel;
-    private LoginController loginController = new LoginController();
-    private Stage stage;
-    public LoginView(Stage stage) {
-        this.stage = stage;
-        root = new VBox(15);
-        root.setPadding(new Insets(20));
+    private LoginController controller = new LoginController();
+    private BankingApp app;
+
+    public LoginView(BankingApp app) {
+        this.app = app;
+        root = new VBox(12);
+        root.setPadding(new Insets(25));
+
         Label title = new Label("Banking System - Login");
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
-        Label subtitle = new Label("CSE202 OOAD - Gaborone Branch");
-        GridPane grid = new GridPane();
-        grid.setHgap(10); grid.setVgap(10); grid.setPadding(new Insets(10));
-        usernameField = new TextField(); usernameField.setText("admin");
-        passwordField = new PasswordField(); passwordField.setText("admin123");
-        messageLabel = new Label("");
-        messageLabel.setStyle("-fx-text-fill: red;");
+
+        Label sub = new Label("CSE202 OOAD - Gaborone Branch");
+        sub.setStyle("-fx-font-size: 13px; -fx-text-fill: #555555;");
+
+        usernameField = new TextField();
+        usernameField.setPromptText("Username");
+        usernameField.setText("admin");
+
+        passwordField = new PasswordField();
+        passwordField.setPromptText("Password");
+        passwordField.setText("admin123");
+
         Button loginBtn = new Button("Login");
         loginBtn.setDefaultButton(true);
         loginBtn.setOnAction(e -> doLogin());
-        grid.add(new Label("Username:"), 0, 0); grid.add(usernameField, 1, 0);
-        grid.add(new Label("Password:"), 0, 1); grid.add(passwordField, 1, 1);
-        grid.add(loginBtn, 1, 2); grid.add(messageLabel, 1, 3);
-        root.getChildren().addAll(title, subtitle, grid, new Label("Demo: admin / admin123"));
+
+        messageLabel = new Label("");
+        messageLabel.setTextFill(Color.RED);
+        messageLabel.setWrapText(true);
+
+        Label demo = new Label("Demo: admin / admin123");
+        demo.setStyle("-fx-font-size: 12px; -fx-text-fill: #555555;");
+
+        root.getChildren().addAll(title, sub, new Label("Username:"), usernameField, new Label("Password:"), passwordField, loginBtn, messageLabel, demo);
     }
+
+    // Constructor for backwards compatibility if BankingApp uses no-arg
+    public LoginView() {
+        this(null);
+    }
+
     private void doLogin() {
-        String result = loginController.login(usernameField.getText(), passwordField.getText());
+        String result = controller.login(usernameField.getText(), passwordField.getText());
+        messageLabel.setText(result);
         if (result.startsWith("SUCCESS")) {
-            BankingView bankingView = new BankingView();
-            Scene bankingScene = new Scene(bankingView.getView(), 800, 700);
-            stage.setTitle("Banking System - Dashboard");
-            stage.setScene(bankingScene);
-        } else { messageLabel.setText(result); }
+            messageLabel.setTextFill(Color.GREEN);
+            if (app != null) {
+                app.showBanking();
+            }
+        } else {
+            messageLabel.setTextFill(Color.RED);
+        }
     }
-    public VBox getView() { return root; }
+
+    public VBox getView() {
+        return root;
+    }
 }

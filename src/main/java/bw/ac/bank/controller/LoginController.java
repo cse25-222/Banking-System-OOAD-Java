@@ -31,6 +31,10 @@ public class LoginController {
         String user = username.trim();
         String hashed = hash(password.trim());
 
+        // CRITICAL FIX: Always ensure DB + tables exist before querying.
+        // This fixes "no such table: users" even if BankingApp forgets to init.
+        DatabaseManager.initDatabase();
+
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(
                  "SELECT username, role FROM users WHERE username = ? AND password_hash = ?")) {
