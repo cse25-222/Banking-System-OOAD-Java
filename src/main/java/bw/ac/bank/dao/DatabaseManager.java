@@ -2,6 +2,7 @@ package bw.ac.bank.dao;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.Statement;
 
 public class DatabaseManager {
@@ -15,8 +16,41 @@ public class DatabaseManager {
         return conn;
     }
 
+    private static boolean hasColumn(Connection conn, String table, String column) throws Exception {
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (rs.next()) {
+                if (column.equalsIgnoreCase(rs.getString("name"))) return true;
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean tableExists(Connection conn, String table) throws Exception {
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='" + table + "'")) {
+            return rs.next();
+        }
+    }
+
     public static void initDatabase() {
         try (Connection conn = getConnection(); Statement st = conn.createStatement()) {
+            // AUTO-MIGRATION: if old schema exists, drop it so new schema is created cleanly
+            if (tableExists(conn, "users") && !hasColumn(conn, "users", "password_hash")) {
+                st.execute("DROP TABLE IF EXISTS users");
+            }
+            if (tableExists(conn, "customers") && !hasColumn(conn, "customers", "firstName")) {
+                st.execute("DROP TABLE IF EXISTS customers");
+            }
+            if (tableExists(conn, "accounts") && !hasColumn(conn, "accounts", "customerId")) {
+                st.execute("DROP TABLE IF EXISTS accounts");
+            }
+            if (tableExists(conn, "transactions") && !hasColumn(conn, "transactions", "balanceAfter")) {
+                st.execute("DROP TABLE IF EXISTS transactions");
+            }
+
             st.execute("CREATE TABLE IF NOT EXISTS customers(" +
                 "id INTEGER PRIMARY KEY, " +
                 "firstName TEXT NOT NULL, " +
