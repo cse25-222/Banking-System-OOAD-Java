@@ -20,7 +20,7 @@ public class BankingApp extends Application {
     }
 
     public void showLogin() {
-        LoginView loginView = new LoginView();
+        LoginView loginView = new LoginView(this);
         Scene scene = new Scene(loginView.getView(), 520, 380);
         primaryStage.setTitle("Banking System - Login");
         primaryStage.setScene(scene);
