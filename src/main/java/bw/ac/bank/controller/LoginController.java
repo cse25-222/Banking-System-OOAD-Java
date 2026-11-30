@@ -15,25 +15,35 @@ public class LoginController {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] digest = md.digest(password.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
-        } catch (Exception e) { throw new RuntimeException(e); }
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to hash password", e);
+        }
     }
 
     public String login(String username, String password) {
-        if (username == null || username.isBlank()) return "Error: Username is required";
-        if (password == null || password.isBlank()) return "Error: Password is required";
+        if (username == null || username.isBlank()) {
+            return "Error: Username is required";
+        }
+        if (password == null || password.isBlank()) {
+            return "Error: Password is required";
+        }
+
         String user = username.trim();
         String hashed = hash(password.trim());
 
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(
-                 "SELECT username FROM users WHERE username=? AND password_hash=?")) {
+                 "SELECT username, role FROM users WHERE username = ? AND password_hash = ?")) {
             ps.setString(1, user);
             ps.setString(2, hashed);
             ResultSet rs = ps.executeQuery();
-            if (rs.next()) return "SUCCESS: Welcome, " + user;
+            if (rs.next()) {
+                return "SUCCESS: Welcome, " + user;
+            }
         } catch (Exception e) {
             return "Error: " + e.getMessage();
         }
+
         return "Error: Invalid username or password. Try admin / admin123";
     }
 }
