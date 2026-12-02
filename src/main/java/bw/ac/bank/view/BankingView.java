@@ -54,7 +54,7 @@ public class BankingView {
         TableColumn<Transaction,BigDecimal> cAmt=new TableColumn<>("Amount"); cAmt.setCellValueFactory(new PropertyValueFactory<>("amount"));
         TableColumn<Transaction,BigDecimal> cBal=new TableColumn<>("Balance After"); cBal.setCellValueFactory(new PropertyValueFactory<>("balanceAfter"));
         TableColumn<Transaction,String> cDate=new TableColumn<>("Date"); cDate.setCellValueFactory(new PropertyValueFactory<>("timestamp"));
-        historyTable.getColumns().addAll(cRef,cType,cAmt,cBal,cDate); historyTable.setPrefHeight(220);
+        historyTable.getColumns().add(cRef); historyTable.getColumns().add(cType); historyTable.getColumns().add(cAmt); historyTable.getColumns().add(cBal); historyTable.getColumns().add(cDate); historyTable.setPrefHeight(220);
         Button refresh=new Button("Refresh Statement"); refresh.setOnAction(e->refreshHistory());
         Button export=new Button("Export Statement"); export.setOnAction(e->exportStatement());
         VBox stmt=new VBox(8,new HBox(8,new Label("Filter:"),filterBox,refresh,export),historyTable);

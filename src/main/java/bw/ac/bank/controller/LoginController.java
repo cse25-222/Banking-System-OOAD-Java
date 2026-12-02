@@ -1,5 +1,5 @@
 // LoginController.java
-package bw.ac.bank.controller; import bw.ac.bank.dao.DatabaseManager; import java.sql.*;
+package bw.ac.bank.controller; import bw.ac.bank.dao.DatabaseManager;
 public class LoginController {
     public String login(String user,String pass){
         if(user==null||user.isBlank()) return "Error: Username is required";

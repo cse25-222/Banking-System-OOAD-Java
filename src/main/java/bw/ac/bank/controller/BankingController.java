@@ -1,7 +1,11 @@
 // BankingController.java
 package bw.ac.bank.controller; import bw.ac.bank.dao.*; import bw.ac.bank.model.*; import java.math.BigDecimal; import java.util.*;
 public class BankingController {
-    private CustomerDAO customerDAO=new CustomerDAOImpl(); private AccountDAO accountDAO=new AccountDAOImpl(); private TransactionDAO transactionDAO=new TransactionDAO(){
+    private CustomerDAO customerDAO=new CustomerDAO(){
+        private final List<Customer> customers=new ArrayList<>();
+        public List<Customer> findAll(){return new ArrayList<>(customers);}
+        public Customer save(Customer customer){customers.add(customer); return customer;}
+    }; private AccountDAO accountDAO=new AccountDAOImpl(); private TransactionDAO transactionDAO=new TransactionDAO(){
         private final List<Transaction> transactions=new ArrayList<>();
         public List<Transaction> findByAccount(String accountNumber){List<Transaction> result=new ArrayList<>(); for(Transaction transaction:transactions) if(transaction.getAccountNumber().equals(accountNumber)) result.add(transaction); return result;}
         public void save(Transaction transaction){transactions.add(transaction);}
