@@ -1,7 +1,6 @@
 package bw.ac.bank.dao;
 
 import java.sql.*;
-import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;

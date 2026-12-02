@@ -1,5 +1,5 @@
 // AccountDAOImpl.java
-package bw.ac.bank.dao; import bw.ac.bank.model.*; import java.sql.*; import java.util.*; import java.math.BigDecimal;
+package bw.ac.bank.dao; import bw.ac.bank.model.*; import java.util.*; import java.math.BigDecimal;
 public class AccountDAOImpl implements AccountDAO {
     private Account make(String n,int c,String t,BigDecimal b,String s){Account a=t.equals("INVESTMENT")?new InvestmentAccount(n,c,b):t.equals("CHEQUE")?new ChequeAccount(n,c,b):new SavingsAccount(n,c,b); a.setStatus(s); return a;}
     public List<Account> findByCustomerId(int id){List<Account> l=new ArrayList<>(); try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("SELECT * FROM accounts WHERE customerId=?")){ps.setInt(1,id);var rs=ps.executeQuery();while(rs.next()) l.add(make(rs.getString("accountNumber"),rs.getInt("customerId"),rs.getString("type"),new BigDecimal(rs.getString("balance")),rs.getString("status")));}catch(Exception e){e.printStackTrace();} return l;}
