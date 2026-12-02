@@ -1,22 +1,28 @@
 package bw.ac.bank.model;
+
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+
 public class SavingsAccount extends Account implements InterestBearing {
-    public static final BigDecimal RATE = new BigDecimal("0.0005");
-    public SavingsAccount() { setAccountType("SAVINGS"); }
-    public SavingsAccount(String num, BigDecimal bal, String branch, Customer c) {
-        super(num, bal, branch, c); setAccountType("SAVINGS");
+    public SavingsAccount(String accountNumber, BigDecimal balance, String accountType, Customer customer) {
+        super(accountNumber, balance, accountType, customer);
+        setAccountType("SAVINGS");
     }
-    @Override public void withdraw(BigDecimal amount) { withdraw(amount, "Withdraw"); }
-    @Override public void withdraw(BigDecimal amount, String description) {
-        throw new UnsupportedOperationException("Savings account does not allow withdrawals");
+    public SavingsAccount(String accountNumber, int customerId, BigDecimal balance) {
+        super(accountNumber, customerId, balance, "SAVINGS");
     }
-    @Override public BigDecimal calculateMonthlyInterest() {
-        return getBalance().multiply(RATE).setScale(2, RoundingMode.HALF_UP);
+    @Override
+    public BigDecimal calculateInterest() {
+        return balance.multiply(new BigDecimal("0.05"));
     }
-    @Override public BigDecimal postMonthlyInterest() {
-        BigDecimal interest = calculateMonthlyInterest();
-        deposit(interest, "Monthly Interest");
-        return interest;
+
+    @Override
+    public BigDecimal calculateMonthlyInterest() {
+        return calculateInterest().divide(new BigDecimal("12"), java.math.RoundingMode.HALF_UP);
+    }
+
+    @Override
+    public BigDecimal postMonthlyInterest() {
+        balance = balance.add(calculateMonthlyInterest());
+        return balance;
     }
 }

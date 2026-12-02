@@ -1,0 +1,6 @@
+// TransactionDAOImpl.java
+package bw.ac.bank.dao; import bw.ac.bank.model.Transaction; import java.sql.*; import java.util.*; import java.math.BigDecimal;
+public class TransactionDAOImpl implements TransactionDAO {
+    public void save(Transaction t){try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("INSERT INTO transactions (accountNumber,type,amount,balanceAfter,timestamp,reference) VALUES (?,?,?,?,?,?)")){ps.setString(1,t.getAccountNumber());ps.setString(2,t.getType());ps.setString(3,t.getAmount().toString());ps.setString(4,t.getBalanceAfter().toString());ps.setString(5,t.getTimestamp());ps.setString(6,t.getReference());ps.executeUpdate();var rs=c.createStatement().executeQuery("SELECT MAX(id) FROM transactions");}catch(Exception e){e.printStackTrace();}}
+    public List<Transaction> findByAccount(String acc){List<Transaction> l=new ArrayList<>(); try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("SELECT * FROM transactions WHERE accountNumber=? ORDER BY id DESC")){ps.setString(1,acc);var rs=ps.executeQuery();while(rs.next()) l.add(new Transaction(rs.getInt("id"),rs.getString("accountNumber"),rs.getString("type"),new BigDecimal(rs.getString("amount")),new BigDecimal(rs.getString("balanceAfter")),rs.getString("timestamp"),rs.getString("reference")));}catch(Exception e){e.printStackTrace();} return l;}
+}

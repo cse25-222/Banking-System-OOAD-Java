@@ -1,104 +1,12 @@
-package bw.ac.bank.dao;
-
-import bw.ac.bank.model.Account;
-import bw.ac.bank.model.ChequeAccount;
-import bw.ac.bank.model.Customer;
-import bw.ac.bank.model.InvestmentAccount;
-import bw.ac.bank.model.SavingsAccount;
-import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.util.ArrayList;
-import java.util.List;
-
+// AccountDAOImpl.java
+package bw.ac.bank.dao; import bw.ac.bank.model.*; import java.sql.*; import java.util.*; import java.math.BigDecimal;
 public class AccountDAOImpl implements AccountDAO {
-
-    @Override
-    public void save(Account account) {
-        String sql = "INSERT OR REPLACE INTO accounts(accountNumber, customerId, type, balance) VALUES(?,?,?,?)";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, account.getAccountNumber());
-            ps.setLong(2, account.getCustomer().getCustomerId());
-            ps.setString(3, account.getAccountType());
-            ps.setBigDecimal(4, account.getBalance());
-            ps.executeUpdate();
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to save account: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public void updateBalance(Account account) {
-        String sql = "UPDATE accounts SET balance = ? WHERE accountNumber = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setBigDecimal(1, account.getBalance());
-            ps.setString(2, account.getAccountNumber());
-            ps.executeUpdate();
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to update balance: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public List<Account> findAll(List<Customer> customers) {
-        List<Account> list = new ArrayList<>();
-        String sql = "SELECT accountNumber, customerId, type, balance FROM accounts ORDER BY accountNumber";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Account acc = fromRow(rs, customers);
-                if (acc != null) list.add(acc);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to load accounts: " + e.getMessage(), e);
-        }
-        return list;
-    }
-
-    @Override
-    public Account findByNumber(String accountNumber, List<Customer> customers) {
-        String sql = "SELECT accountNumber, customerId, type, balance FROM accounts WHERE accountNumber = ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, accountNumber);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) return fromRow(rs, customers);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to find account: " + e.getMessage(), e);
-        }
-        return null;
-    }
-
-    private Account fromRow(ResultSet rs, List<Customer> customers) throws Exception {
-        String accNo = rs.getString("accountNumber");
-        long custId = rs.getLong("customerId");
-        String type = rs.getString("type");
-        BigDecimal balance = rs.getBigDecimal("balance");
-        Customer owner = null;
-        for (Customer c : customers) {
-            if (c.getCustomerId() == custId) { owner = c; break; }
-        }
-        if (owner == null) return null;
-        Account acc;
-        if ("SAVINGS".equalsIgnoreCase(type)) {
-            acc = new SavingsAccount(accNo, balance, "Gaborone", owner);
-        } else if ("INVESTMENT".equalsIgnoreCase(type)) {
-            acc = new InvestmentAccount(accNo, balance, "Gaborone", owner);
-        } else if ("CHEQUE".equalsIgnoreCase(type)) {
-            acc = new ChequeAccount(accNo, balance, "Gaborone", owner);
-        } else {
-            return null;
-        }
-        // Link back to customer without duplicating
-        boolean exists = false;
-        for (Account a : owner.getAccounts()) {
-            if (a.getAccountNumber().equalsIgnoreCase(accNo)) { exists = true; break; }
-        }
-        if (!exists) owner.addAccount(acc);
-        return acc;
-    }
+    private Account make(String n,int c,String t,BigDecimal b,String s){Account a=t.equals("INVESTMENT")?new InvestmentAccount(n,c,b):t.equals("CHEQUE")?new ChequeAccount(n,c,b):new SavingsAccount(n,c,b); a.setStatus(s); return a;}
+    public List<Account> findByCustomerId(int id){List<Account> l=new ArrayList<>(); try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("SELECT * FROM accounts WHERE customerId=?")){ps.setInt(1,id);var rs=ps.executeQuery();while(rs.next()) l.add(make(rs.getString("accountNumber"),rs.getInt("customerId"),rs.getString("type"),new BigDecimal(rs.getString("balance")),rs.getString("status")));}catch(Exception e){e.printStackTrace();} return l;}
+    public List<Account> findAll(){List<Account> l=new ArrayList<>(); try(var c=DatabaseManager.getConnection();var st=c.createStatement();var rs=st.executeQuery("SELECT * FROM accounts")){while(rs.next()) l.add(make(rs.getString("accountNumber"),rs.getInt("customerId"),rs.getString("type"),new BigDecimal(rs.getString("balance")),rs.getString("status")));}catch(Exception e){e.printStackTrace();} return l;}
+    public Account findByNumber(String n){try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("SELECT * FROM accounts WHERE accountNumber=?")){ps.setString(1,n);var rs=ps.executeQuery();if(rs.next()) return make(rs.getString("accountNumber"),rs.getInt("customerId"),rs.getString("type"),new BigDecimal(rs.getString("balance")),rs.getString("status"));}catch(Exception e){e.printStackTrace();} return null;}
+    public void save(Account a){try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("INSERT INTO accounts VALUES (?,?,?,?,?)")){ps.setString(1,a.getAccountNumber());ps.setInt(2,a.getCustomerId());ps.setString(3,a.getAccountType());ps.setString(4,a.getBalance().toString());ps.setString(5,"ACTIVE");ps.executeUpdate();}catch(Exception e){e.printStackTrace();}}
+    public void updateBalance(Account a){try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("UPDATE accounts SET balance=? WHERE accountNumber=?")){ps.setString(1,a.getBalance().toString());ps.setString(2,a.getAccountNumber());ps.executeUpdate();}catch(Exception e){e.printStackTrace();}}
+    public void updateStatus(String n,String s){try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("UPDATE accounts SET status=? WHERE accountNumber=?")){ps.setString(1,s);ps.setString(2,n);ps.executeUpdate();}catch(Exception e){e.printStackTrace();}}
+    public String getStatus(String n){try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("SELECT status FROM accounts WHERE accountNumber=?")){ps.setString(1,n);var rs=ps.executeQuery();return rs.next()?rs.getString("status"):"ACTIVE";}catch(Exception e){return "ACTIVE";}}
 }

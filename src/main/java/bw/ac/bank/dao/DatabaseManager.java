@@ -1,102 +1,45 @@
 package bw.ac.bank.dao;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.*;
+import java.math.BigDecimal;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 
 public class DatabaseManager {
     private static final String URL = "jdbc:sqlite:banking.db";
-
-    public static Connection getConnection() throws Exception {
-        Connection conn = DriverManager.getConnection(URL);
-        try (Statement st = conn.createStatement()) {
-            st.execute("PRAGMA foreign_keys = ON");
-        }
-        return conn;
-    }
-
-    private static boolean hasColumn(Connection conn, String table, String column) throws Exception {
-        try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("PRAGMA table_info(" + table + ")")) {
-            while (rs.next()) {
-                if (column.equalsIgnoreCase(rs.getString("name"))) return true;
-            }
-        } catch (Exception e) {
-            return false;
-        }
-        return false;
-    }
-
-    private static boolean tableExists(Connection conn, String table) throws Exception {
-        try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='" + table + "'")) {
-            return rs.next();
-        }
-    }
+    public static Connection getConnection() throws Exception { return DriverManager.getConnection(URL); }
 
     public static void initDatabase() {
         try (Connection conn = getConnection(); Statement st = conn.createStatement()) {
-            // AUTO-MIGRATION: if old schema exists, drop it so new schema is created cleanly
-            if (tableExists(conn, "users") && !hasColumn(conn, "users", "password_hash")) {
-                st.execute("DROP TABLE IF EXISTS users");
+            st.execute("PRAGMA foreign_keys=ON");
+            st.execute("CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password_hash TEXT, role TEXT)");
+            st.execute("CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY AUTOINCREMENT, firstName TEXT, surname TEXT, address TEXT, email TEXT, employed INTEGER, employerName TEXT, employerAddress TEXT)");
+            st.execute("CREATE TABLE IF NOT EXISTS accounts (accountNumber TEXT PRIMARY KEY, customerId INTEGER, type TEXT, balance TEXT, status TEXT DEFAULT 'ACTIVE', FOREIGN KEY(customerId) REFERENCES customers(id))");
+            st.execute("CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, accountNumber TEXT, type TEXT, amount TEXT, balanceAfter TEXT, timestamp TEXT, reference TEXT)");
+            // PHASE 8 migration - safe, keeps data
+            if (!hasColumn(conn, "accounts", "status")) st.execute("ALTER TABLE accounts ADD COLUMN status TEXT DEFAULT 'ACTIVE'");
+            if (!hasColumn(conn, "transactions", "reference")) st.execute("ALTER TABLE transactions ADD COLUMN reference TEXT");
+            st.execute("UPDATE transactions SET reference='REF-' || id WHERE reference IS NULL");
+            // seed admin
+            String hash = hash("admin123");
+            st.execute("INSERT OR IGNORE INTO users VALUES ('admin','" + hash + "','ADMIN')");
+            // seed customers if empty
+            var rs = st.executeQuery("SELECT COUNT(*) FROM customers");
+            if (rs.next() && rs.getInt(1) == 0) {
+                String[][] seed = {{"Kagiso","Suping","Gaborone","kagiso@test.com"},{"Neo","Molefe","Gaborone","neo@test.com"},{"Tebogo","Kgosi","Gaborone","tebogo@test.com"},{"Mpho","Dube","Gaborone","mpho@test.com"},{"Keabetswe","Moeti","Gaborone","kea@test.com"}};
+                for (String[] s : seed) {
+                    PreparedStatement ps = conn.prepareStatement("INSERT INTO customers (firstName,surname,address,email,employed,employerName,employerAddress) VALUES (?,?,?,?,0,'','')");
+                    ps.setString(1,s[0]); ps.setString(2,s[1]); ps.setString(3,s[2]); ps.setString(4,s[3]); ps.executeUpdate();
+                }
             }
-            if (tableExists(conn, "customers") && !hasColumn(conn, "customers", "firstName")) {
-                st.execute("DROP TABLE IF EXISTS customers");
-            }
-            if (tableExists(conn, "accounts") && !hasColumn(conn, "accounts", "customerId")) {
-                st.execute("DROP TABLE IF EXISTS accounts");
-            }
-            if (tableExists(conn, "transactions") && !hasColumn(conn, "transactions", "balanceAfter")) {
-                st.execute("DROP TABLE IF EXISTS transactions");
-            }
-
-            st.execute("CREATE TABLE IF NOT EXISTS customers(" +
-                "id INTEGER PRIMARY KEY, " +
-                "firstName TEXT NOT NULL, " +
-                "surname TEXT NOT NULL, " +
-                "address TEXT, " +
-                "email TEXT, " +
-                "employed INTEGER NOT NULL DEFAULT 0, " +
-                "employerName TEXT, " +
-                "employerAddress TEXT)");
-
-            st.execute("CREATE TABLE IF NOT EXISTS accounts(" +
-                "accountNumber TEXT PRIMARY KEY, " +
-                "customerId INTEGER NOT NULL, " +
-                "type TEXT NOT NULL, " +
-                "balance DECIMAL NOT NULL DEFAULT 0, " +
-                "FOREIGN KEY(customerId) REFERENCES customers(id))");
-
-            st.execute("CREATE TABLE IF NOT EXISTS transactions(" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "accountNumber TEXT NOT NULL, " +
-                "type TEXT NOT NULL, " +
-                "amount DECIMAL NOT NULL, " +
-                "balanceAfter DECIMAL NOT NULL, " +
-                "timestamp TEXT NOT NULL, " +
-                "FOREIGN KEY(accountNumber) REFERENCES accounts(accountNumber))");
-
-            st.execute("CREATE TABLE IF NOT EXISTS users(" +
-                "username TEXT PRIMARY KEY, " +
-                "password_hash TEXT NOT NULL, " +
-                "role TEXT NOT NULL)");
-
-            // SHA-256 of "admin123"
-            st.execute("INSERT OR IGNORE INTO users(username, password_hash, role) VALUES('admin','240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9','ADMIN')");
-
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(1,'Kagiso','Suping','Gaborone','kagiso@test.com',1,'Bank of Botswana','CBD, Gaborone')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(2,'Neo','Molefe','Gaborone','neo@test.com',1,'BTC','CBD, Gaborone')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(3,'Tebogo','Kgosi','Gaborone','tebogo@test.com',0,'','')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(4,'Mpho','Dube','Gaborone','mpho@test.com',1,'Debswana','CBD, Gaborone')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(5,'Keabetswe','Moeti','Gaborone','kea@test.com',0,'','')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(6,'Thabo','Sebego','Gaborone','thabo@test.com',1,'BPC','CBD, Gaborone')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(7,'Lesego','Tau','Gaborone','lesego@test.com',1,'Ministry of Finance','CBD, Gaborone')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(8,'Boipelo','Kgosana','Gaborone','boipelo@test.com',0,'','')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(9,'Kabelo','Motsumi','Gaborone','kabelo@test.com',1,'First National Bank','CBD, Gaborone')");
-            st.execute("INSERT OR IGNORE INTO customers(id, firstName, surname, address, email, employed, employerName, employerAddress) VALUES(10,'Oratile','Gaongalelwe','Gaborone','ora@test.com',1,'Orange Botswana','CBD, Gaborone')");
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+    private static boolean hasColumn(Connection conn, String table, String col) throws Exception {
+        return conn.getMetaData().getColumns(null, null, table, col).next();
+    }
+    public static String hash(String pw) {
+        try { MessageDigest md = MessageDigest.getInstance("SHA-256"); return HexFormat.of().formatHex(md.digest(pw.getBytes(StandardCharsets.UTF_8))); }
+        catch (Exception e) { return pw; }
     }
 }

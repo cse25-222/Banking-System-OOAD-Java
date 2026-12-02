@@ -1,53 +1,13 @@
-package bw.ac.bank.controller;
-
-import bw.ac.bank.dao.DatabaseManager;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.util.HexFormat;
-
+// LoginController.java
+package bw.ac.bank.controller; import bw.ac.bank.dao.DatabaseManager; import java.sql.*;
 public class LoginController {
-
-    public static String hash(String password) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(password.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to hash password", e);
-        }
-    }
-
-    public String login(String username, String password) {
-        if (username == null || username.isBlank()) {
-            return "Error: Username is required";
-        }
-        if (password == null || password.isBlank()) {
-            return "Error: Password is required";
-        }
-
-        String user = username.trim();
-        String hashed = hash(password.trim());
-
-        // CRITICAL FIX: Always ensure DB + tables exist before querying.
-        // This fixes "no such table: users" even if BankingApp forgets to init.
+    public String login(String user,String pass){
+        if(user==null||user.isBlank()) return "Error: Username is required";
+        if(pass==null||pass.isBlank()) return "Error: Password is required";
         DatabaseManager.initDatabase();
-
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                 "SELECT username, role FROM users WHERE username = ? AND password_hash = ?")) {
-            ps.setString(1, user);
-            ps.setString(2, hashed);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                return "SUCCESS: Welcome, " + user;
-            }
-        } catch (Exception e) {
-            return "Error: " + e.getMessage();
-        }
-
-        return "Error: Invalid username or password. Try admin / admin123";
+        try(var c=DatabaseManager.getConnection();var ps=c.prepareStatement("SELECT username,role FROM users WHERE username=? AND password_hash=?")){
+            ps.setString(1,user.trim()); ps.setString(2,DatabaseManager.hash(pass));
+            var rs=ps.executeQuery(); return rs.next() ? "SUCCESS: Welcome, "+user : "Error: Invalid username or password";
+        } catch(Exception e){return "Error: "+e.getMessage();}
     }
 }

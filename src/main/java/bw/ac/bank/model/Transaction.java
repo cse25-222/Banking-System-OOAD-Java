@@ -1,44 +1,10 @@
-package bw.ac.bank.model;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
+// Transaction.java
+package bw.ac.bank.model; import java.math.BigDecimal; import java.time.LocalDateTime; import java.time.format.DateTimeFormatter;
 public class Transaction {
-    private long id;
-    private String accountNumber;
-    private String type;
-    private BigDecimal amount;
-    private BigDecimal balanceAfter;
-    private String timestamp;
-
-    public Transaction(long id, String accountNumber, String type, BigDecimal amount, BigDecimal balanceAfter, String timestamp) {
-        this.id = id;
-        this.accountNumber = accountNumber;
-        this.type = type;
-        this.amount = amount;
-        this.balanceAfter = balanceAfter;
-        this.timestamp = timestamp != null ? timestamp : LocalDateTime.now().toString();
-    }
-
-    public Transaction(String accountNumber, String type, BigDecimal amount, BigDecimal balanceAfter) {
-        this(0, accountNumber, type, amount, balanceAfter, LocalDateTime.now().toString());
-    }
-
-    public long getId() { return id; }
-    public void setId(long id) { this.id = id; }
-    public String getAccountNumber() { return accountNumber; }
-    public void setAccountNumber(String accountNumber) { this.accountNumber = accountNumber; }
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
-    public BigDecimal getAmount() { return amount; }
-    public void setAmount(BigDecimal amount) { this.amount = amount; }
-    public BigDecimal getBalanceAfter() { return balanceAfter; }
-    public void setBalanceAfter(BigDecimal balanceAfter) { this.balanceAfter = balanceAfter; }
-    public String getTimestamp() { return timestamp; }
-    public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
-
-    @Override
-    public String toString() {
-        return timestamp + " | " + type + " | BWP " + amount + " | Balance: BWP " + balanceAfter;
-    }
+    private int id; private String accountNumber, type, timestamp, reference; private BigDecimal amount, balanceAfter;
+    public Transaction(String acc,String t,BigDecimal a,BigDecimal b){accountNumber=acc;type=t;amount=a;balanceAfter=b;timestamp=LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));}
+    public Transaction(int id,String acc,String t,BigDecimal a,BigDecimal b,String ts,String ref){this.id=id;accountNumber=acc;type=t;amount=a;balanceAfter=b;timestamp=ts;reference=ref;}
+    public int getId(){return id;} public String getAccountNumber(){return accountNumber;} public String getType(){return type;}
+    public BigDecimal getAmount(){return amount;} public BigDecimal getBalanceAfter(){return balanceAfter;}
+    public String getTimestamp(){return timestamp;} public String getReference(){return reference==null?"REF-"+id:reference;}
 }
