@@ -1,4 +1,4 @@
-﻿package bw.ac.bank.view;
+package bw.ac.bank.view;
 import bw.ac.bank.BankingApp;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
