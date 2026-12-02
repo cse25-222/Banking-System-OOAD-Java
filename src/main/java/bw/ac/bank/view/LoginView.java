@@ -1,4 +1,4 @@
-﻿// LoginView.java
+// LoginView.java
 package bw.ac.bank.view; import bw.ac.bank.BankingApp; import bw.ac.bank.controller.LoginController; import javafx.geometry.Insets; import javafx.scene.control.*; import javafx.scene.layout.VBox; import javafx.scene.paint.Color;
 public class LoginView {
     private VBox root; private BankingApp app; private LoginController controller=new LoginController();
