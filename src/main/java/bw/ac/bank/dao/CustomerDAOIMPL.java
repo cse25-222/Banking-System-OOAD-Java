@@ -7,7 +7,7 @@ import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CustomerDAOImpl implements CustomerDAO {
+public class CustomerDAOIMPL implements CustomerDAO {
 
     @Override
     public void save(Customer c) {

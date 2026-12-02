@@ -3,7 +3,6 @@ package bw.ac.bank.controller;
 import bw.ac.bank.dao.AccountDAO;
 import bw.ac.bank.dao.AccountDAOImpl;
 import bw.ac.bank.dao.CustomerDAO;
-import bw.ac.bank.dao.CustomerDAOImpl;
 import bw.ac.bank.dao.DatabaseManager;
 import bw.ac.bank.model.Account;
 import bw.ac.bank.model.ChequeAccount;
@@ -23,7 +22,37 @@ public class BankingController {
     private Customer currentCustomer;
     private Account currentAccount;
 
-    private CustomerDAO customerDAO = new CustomerDAOImpl();
+    private CustomerDAO customerDAO = new CustomerDAO() {
+        private final List<Customer> storedCustomers = new ArrayList<>();
+
+        @Override
+        public List<Customer> findAll() {
+            return new ArrayList<>(storedCustomers);
+        }
+
+        @Override
+        public Customer findById(long customerId) {
+            return storedCustomers.stream()
+                    .filter(customer -> customer.getCustomerId() == customerId)
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        @Override
+        public void save(Customer customer) {
+            storedCustomers.add(customer);
+        }
+
+        @Override
+        public void update(Customer customer) {
+            for (int i = 0; i < storedCustomers.size(); i++) {
+                if (storedCustomers.get(i).getCustomerId() == customer.getCustomerId()) {
+                    storedCustomers.set(i, customer);
+                    return;
+                }
+            }
+        }
+    };
     private AccountDAO accountDAO = new AccountDAOImpl();
     private long nextCustomerId = 1;
 
